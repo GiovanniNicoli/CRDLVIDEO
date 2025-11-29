@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rehabilitation Session Logger</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              'brand-pink': '#ec4899',
+              'brand-orange': '#f97316',
+              'brand-blue': '#38bdf8',
+            },
+          },
+        },
+      }
+    </script>
+    <style>
+      .timeline-lane {
+        min-height: 50px;
+      }
+      .timeline-marker {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        transition: transform 0.2s;
+      }
+      .timeline-marker:hover {
+        transform: translateY(-50%) scale(1.2);
+        z-index: 20;
+      }
+      .timeline-bar {
+         position: absolute;
+         top: 50%;
+         height: 24px;
+         transform: translateY(-50%);
+         cursor: pointer;
+         opacity: 0.7;
+         border-radius: 4px;
+      }
+       .timeline-bar:hover {
+         opacity: 1;
+      }
+      /* Style for active therapist action button */
+      .therapist-action-btn.active {
+        background-color: #38bdf8; /* brand-blue */
+        color: white;
+        border-color: #0ea5e9;
+      }
+      #timeline-container.editable .lane-content,
+      #edit-timeline-container.editable .lane-content {
+        cursor: crosshair;
+      }
+    </style>
+<link rel="stylesheet" href="/index.css">
+</head>
+<body class="bg-slate-100 font-sans text-slate-800">
+
+    <div id="app-container" class="container mx-auto p-4 sm:p-6 lg:p-8">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl sm:text-5xl font-bold bg-gradient-to-r from-brand-pink to-brand-orange text-transparent bg-clip-text pb-2">
+                Rehabilitation Session Logger
+            </h1>
+            <p id="header-subtitle" class="text-slate-500">Log session events with a simple, interactive timeline.</p>
+        </div>
+
+        <!-- Landing Page -->
+        <div id="landing-page">
+             <div class="bg-white p-8 rounded-xl shadow-md border-t-4 border-sky-400 max-w-2xl mx-auto text-center">
+                <h2 class="text-2xl font-bold text-slate-700 mb-4">Welcome</h2>
+                <p class="text-slate-600 mb-8">Choose an option below to get started.</p>
+                <div class="flex flex-col sm:flex-row gap-6">
+                    <button id="go-live-btn" class="flex-1 bg-brand-pink hover:bg-pink-600 text-white font-bold py-4 px-6 rounded-lg transition-colors shadow-md text-lg">
+                        Start Live Recording Session
+                    </button>
+                    <button id="go-edit-btn" class="flex-1 bg-brand-orange hover:bg-orange-600 text-white font-bold py-4 px-6 rounded-lg transition-colors shadow-md text-lg">
+                        Edit Existing Session
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- App Wrapper (hidden by default) -->
+        <div id="app-wrapper" class="hidden">
+            <div class="mb-4">
+                <button id="back-to-home-btn" class="text-sky-600 hover:text-sky-800 font-semibold">&larr; Back to Home</button>
+            </div>
+        
+            <!-- Live Recorder Page -->
+            <div id="live-recorder-page" class="hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                    <!-- Session Info & Media -->
+                    <div class="bg-white p-6 rounded-xl shadow-md border-t-4 border-sky-400 flex flex-col">
+                        <h2 class="text-xl font-bold text-slate-700 mb-4">Session Info</h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="patientName" class="block text-sm font-medium text-slate-600">Patient Name</label>
+                                <input type="text" id="patientName" class="mt-1 block w-full px-3 py-2 bg-white border border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-sky-500 focus:border-sky-500" placeholder="e.g., Jane Doe">
+                            </div>
+                            <div>
+                                <label for="sessionNumber" class="block text-sm font-medium text-slate-600">Session Number</label>
+                                <input type="number" id="sessionNumber" value="1" min="1" class="mt-1 block w-full px-3 py-2 bg-white border border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                            </div>
+                             <div>
+                                <label for="music-track" class="block text-sm font-medium text-slate-600">Music Track</label>
+                                <select id="music-track" class="mt-1 block w-full px-3 py-2 bg-white border border-slate-300 rounded-md shadow-sm focus:outline-none focus:ring-sky-500 focus:border-sky-500">
+                                    <option value="">None</option>
+                                    <option value="nature">01. nature</option>
+                                    <option value="city">02. city</option>
+                                    <option value="farm">03. farm</option>
+                                    <option value="sitar">04. sitar</option>
+                                    <option value="atlantis">05. atlantis</option>
+                                    <option value="chopinish">06. chopinish</option>
+                                    <option value="drummer">07. drummer</option>
+                                    <option value="hangdrum">08. hangdrum</option>
+                                    <option value="impressionist">09. impressionist</option>
+                                    <option value="Fm Synth">10. Fm Synth</option>
+                                    <option value="rainforest">11. rainforest</option>
+                                    <option value="birds">12. birds</option>
+                                    <option value="spring orchestra">13. spring orchestra</option>
+                                    <option value="twinkle twinkle little star">14. twinkle twinkle little star</option>
+                                    <option value="Solstice">15. Solstice</option>
+                                </select>
+                            </div>
+                            <div class="text-center my-4 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                                <p id="timer" class="text-4xl font-mono tracking-widest text-slate-700">00:00:00</p>
+                            </div>
+                            <div class="flex gap-4">
+                                <button id="start-session" class="flex-1 bg-brand-pink hover:bg-pink-600 text-white font-bold py-3 px-4 rounded-lg transition-colors shadow-md">Start Session</button>
+                                <button id="end-session" class="flex-1 bg-brand-orange hover:bg-orange-600 text-white font-bold py-3 px-4 rounded-lg transition-colors shadow-md" disabled>End Session</button>
+                            </div>
+                        </div>
+                         <div class="mt-6 pt-6 border-t border-slate-200">
+                            <button id="save-session" class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 px-4 rounded-lg transition-colors shadow-md">Save & Export Session (ZIP)</button>
+                        </div>
+                    </div>
+        
+                    <!-- Event Logging -->
+                    <div class="bg-white p-6 rounded-xl shadow-md border-t-4 border-pink-400">
+                        <h2 class="text-xl font-bold text-slate-700 mb-4">Event Logger</h2>
+                        <div id="event-buttons-container" class="opacity-50 pointer-events-none">
+                            <!-- Therapist Actions -->
+                            <div>
+                                <h3 class="font-semibold text-slate-600 mb-2 border-b pb-1">Therapist Actions (ON/OFF)</h3>
+                                <div id="therapist-actions" class="grid grid-cols-2 lg:grid-cols-3 gap-2">
+                                    <button data-event="Holding" class="therapist-action-btn p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Holding</button>
+                                    <button data-event="Tapping" class="therapist-action-btn p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Tapping</button>
+                                    <button data-event="Tickling" class="therapist-action-btn p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Tickling</button>
+                                    <button data-event="Stroking" class="therapist-action-btn p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Stroking</button>
+                                    <button data-event="Kneading" class="therapist-action-btn p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Kneading</button>
+                                    <button data-event="Waiting" class="therapist-action-btn p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Waiting</button>
+                                    <button data-event="Talking" class="therapist-action-btn p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Talking</button>
+                                </div>
+                            </div>
+                            <!-- Patient Responses -->
+                            <div class="mt-4">
+                                <h3 class="font-semibold text-slate-600 mb-2 border-b pb-1">Patient Responses</h3>
+                                <button id="attention-toggle" class="w-full text-left p-2.5 mb-2 rounded-lg font-semibold bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Attention Time ON</button>
+                                <div id="patient-responses" class="grid grid-cols-2 lg:grid-cols-3 gap-2">
+                                    <button data-event="Eye Contact" class="p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Eye Contact</button>
+                                    <button data-event="Turn Taking" class="p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Turn Taking</button>
+                                    <button data-event="Voluntary Response" class="p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Voluntary Rsp</button>
+                                    <button data-event="Imitation" class="p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Imitation</button>
+                                    <button data-event="Eye-blinking" class="p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Eye-blinking</button>
+                                    <button data-event="Postural Adjustment" class="p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Posture Adj.</button>
+                                    <button data-event="Gaze Shift" class="p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Gaze Shift</button>
+                                    <button data-event="Gaze Orientation" class="p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Gaze Orient.</button>
+                                    <button data-event="Gaze Triangulation" class="p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Gaze Triang.</button>
+                                    <button data-event="Facial Expression Change" class="p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Facial Exp.</button>
+                                    <button data-event="Eyes Opening" class="p-2.5 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200">Eyes Opening</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+        
+                <!-- Bottom Section: Timeline -->
+                <div class="bg-white p-4 sm:p-6 rounded-xl shadow-md border-t-4 border-brand-blue min-h-[600px] flex flex-col">
+                    <div class="flex-shrink-0 flex justify-between items-center mb-4">
+                        <h2 class="text-xl font-bold text-slate-700">Live Event Timeline</h2>
+                        <div class="flex gap-2">
+                            <button id="export-stats-xlsx" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded-lg transition-colors shadow-md text-sm">Export Stats (XLSX)</button>
+                            <button id="export-timeline-csv" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition-colors shadow-md text-sm">Export Timeline (CSV)</button>
+                        </div>
+                    </div>
+                    <div id="timeline-container" class="overflow-auto flex-grow relative">
+                        <div class="flex items-center justify-center h-full">
+                            <p id="timeline-placeholder" class="text-slate-500">Press Start Session to begin logging and recording audio.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Editing Page -->
+            <div id="editing-page" class="hidden">
+                <!-- 1. Load Session Header -->
+                <div class="bg-white p-6 rounded-xl shadow-md border-t-4 border-orange-400 mb-6">
+                     <h2 class="text-xl font-bold text-slate-700 mb-4">1. Load Session</h2>
+                     <div class="flex flex-col sm:flex-row gap-4 items-center">
+                         <input type="file" id="load-session-zip-input" class="hidden" accept=".zip">
+                         <button id="load-session-zip-btn" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg transition-colors shadow-md">Load Zip (.zip)</button>
+                         
+                         <div id="edit-session-info-display" class="hidden text-sm space-y-1 p-3 bg-slate-50 rounded-lg border border-slate-200 flex-grow">
+                             <p><strong>Patient:</strong> <span id="edit-patient-name"></span> &nbsp;|&nbsp; <strong>Session:</strong> <span id="edit-session-number"></span></p>
+                         </div>
+                         
+                         <!-- Original Audio Player (Hidden visually if video is active, but present) -->
+                         <audio id="audio-player" controls class="hidden w-64"></audio>
+                     </div>
+                </div>
+
+                <div id="edit-content" class="hidden">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <!-- Left Column: Video Reference -->
+                        <div class="bg-white p-6 rounded-xl shadow-md border-t-4 border-sky-400 flex flex-col">
+                            <h2 class="text-xl font-bold text-slate-700 mb-4">2. Video Reference (Optional)</h2>
+                            
+                            <div id="video-upload-area" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-lg p-6 bg-slate-50 hover:bg-slate-100 transition-colors cursor-pointer flex-grow min-h-[200px]">
+                                <input type="file" id="video-input" class="hidden" accept="video/*">
+                                <p class="text-slate-500 font-medium mb-2">Click to Upload Video for Coding</p>
+                                <p class="text-xs text-slate-400">MP4, WebM supported</p>
+                            </div>
+    
+                            <div id="video-player-container" class="hidden flex flex-col h-full">
+                                <video id="video-player" class="w-full rounded-lg shadow-sm bg-black mb-4 max-h-[400px]" controls></video>
+                                
+                                <!-- Sync Controls -->
+                                <div class="flex flex-wrap items-center gap-4 bg-slate-100 p-3 rounded-lg border border-slate-200">
+                                    <button id="set-video-start-btn" class="bg-brand-orange hover:bg-orange-600 text-white font-semibold py-2 px-3 rounded text-sm shadow">
+                                        Set Start Point (0:00)
+                                    </button>
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-sm font-medium text-slate-600">Offset:</span>
+                                        <span id="video-offset-display" class="font-mono bg-white px-2 py-1 rounded border border-slate-300 text-sm">0.00s</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 ml-auto">
+                                         <input type="checkbox" id="mute-video-toggle" class="w-4 h-4 text-sky-600 rounded focus:ring-sky-500">
+                                         <label for="mute-video-toggle" class="text-sm text-slate-600">Mute Video (Use Rec Audio)</label>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-2">
+                                    * Find the session start in the video and click "Set Start Point". Video will auto-pause if it exceeds session duration.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Right Column: Event Logging for editing -->
+                        <div class="bg-white p-6 rounded-xl shadow-md border-t-4 border-pink-400">
+                            <h2 class="text-xl font-bold text-slate-700 mb-4">3. Add Events</h2>
+                            <div id="edit-event-buttons-container">
+                                 <!-- Therapist Actions -->
+                                <div>
+                                    <h3 class="font-semibold text-slate-600 mb-2 border-b pb-1">Therapist Actions (ON/OFF)</h3>
+                                    <div id="edit-therapist-actions" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                        <button data-event="Holding" class="therapist-action-btn p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Holding</button>
+                                        <button data-event="Tapping" class="therapist-action-btn p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Tapping</button>
+                                        <button data-event="Tickling" class="therapist-action-btn p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Tickling</button>
+                                        <button data-event="Stroking" class="therapist-action-btn p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Stroking</button>
+                                        <button data-event="Kneading" class="therapist-action-btn p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Kneading</button>
+                                        <button data-event="Waiting" class="therapist-action-btn p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Waiting</button>
+                                        <button data-event="Talking" class="therapist-action-btn p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Talking</button>
+                                    </div>
+                                </div>
+                                <!-- Patient Responses -->
+                                <div class="mt-4">
+                                    <h3 class="font-semibold text-slate-600 mb-2 border-b pb-1">Patient Responses</h3>
+                                    <button id="edit-attention-toggle" class="w-full text-left p-2 mb-2 rounded-lg font-semibold bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Attention Time ON</button>
+                                    <div id="edit-patient-responses" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                                        <button data-event="Eye Contact" class="p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Eye Contact</button>
+                                        <button data-event="Turn Taking" class="p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Turn Taking</button>
+                                        <button data-event="Voluntary Response" class="p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Voluntary Rsp</button>
+                                        <button data-event="Imitation" class="p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Imitation</button>
+                                        <button data-event="Eye-blinking" class="p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Eye-blinking</button>
+                                        <button data-event="Postural Adjustment" class="p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Posture Adj.</button>
+                                        <button data-event="Gaze Shift" class="p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Gaze Shift</button>
+                                        <button data-event="Gaze Orientation" class="p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Gaze Orient.</button>
+                                        <button data-event="Gaze Triangulation" class="p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Gaze Triang.</button>
+                                        <button data-event="Facial Expression Change" class="p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Facial Exp.</button>
+                                        <button data-event="Eyes Opening" class="p-2 rounded-lg bg-white hover:bg-sky-50 text-slate-700 border border-slate-200 text-sm">Eyes Opening</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Editing Timeline (Bottom) -->
+                    <div class="bg-white p-4 sm:p-6 rounded-xl shadow-md border-t-4 border-brand-blue min-h-[600px] flex flex-col">
+                        <div class="flex-shrink-0 flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold text-slate-700">Event Timeline</h2>
+                            <div class="flex gap-2">
+                                <button id="edit-export-stats-xlsx" class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2 px-4 rounded-lg transition-colors shadow-md text-sm">Export Stats (XLSX)</button>
+                                <button id="edit-export-timeline-csv" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg transition-colors shadow-md text-sm">Export Timeline (CSV)</button>
+                                <button id="edit-save-zip" class="bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 px-4 rounded-lg transition-colors shadow-md text-sm">Save Changes (ZIP)</button>
+                            </div>
+                        </div>
+                        <div id="edit-timeline-container" class="overflow-auto flex-grow relative editable">
+                            <div class="flex items-center justify-center h-full">
+                                <p id="edit-timeline-placeholder" class="text-slate-500">Timeline will appear here once a session is loaded.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Event Modal -->
+    <div id="edit-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center p-4 hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+            <div class="p-6 border-b flex justify-between items-center">
+                <h3 class="text-lg font-semibold text-slate-800">Edit Event</h3>
+                <button id="modal-close" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p><strong>Type:</strong> <span id="modal-event-type"></span></p>
+                <div>
+                    <label for="modal-timestamp" class="block text-sm font-medium text-slate-600">Timestamp (seconds)</label>
+                    <input type="number" id="modal-timestamp" class="mt-1 block w-full px-3 py-2 bg-white border border-slate-300 rounded-md shadow-sm">
+                </div>
+                <div>
+                    <label for="modal-notes" class="block text-sm font-medium text-slate-600">Notes</label>
+                    <textarea id="modal-notes" rows="3" class="mt-1 block w-full px-3 py-2 bg-white border border-slate-300 rounded-md shadow-sm"></textarea>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 rounded-b-lg flex justify-between items-center">
+                <button id="modal-delete" class="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-md hover:bg-red-700">Delete Event</button>
+                <button id="modal-save" class="px-4 py-2 text-sm font-medium text-white bg-sky-600 rounded-md hover:bg-sky-700">Save Changes</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add Event Modal -->
+    <div id="add-event-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center p-4 hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md">
+            <div class="p-6 border-b flex justify-between items-center">
+                <h3 class="text-lg font-semibold text-slate-800">Add New Event</h3>
+                <button id="add-modal-close" class="text-slate-400 hover:text-slate-600 text-2xl font-bold">&times;</button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div>
+                    <label for="add-modal-event-type" class="block text-sm font-medium text-slate-600">Event Type</label>
+                    <select id="add-modal-event-type" class="mt-1 block w-full px-3 py-2 bg-white border border-slate-300 rounded-md shadow-sm"></select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600">Time Type</label>
+                    <div class="mt-1 flex gap-4">
+                        <label class="flex items-center"><input type="radio" name="time-type" value="point" class="mr-1" checked> Point</label>
+                        <label class="flex items-center"><input type="radio" name="time-type" value="duration" class="mr-1"> Duration</label>
+                    </div>
+                </div>
+                <div id="add-modal-point-fields">
+                    <label for="add-modal-timestamp" class="block text-sm font-medium text-slate-600">Timestamp (seconds)</label>
+                    <input type="number" id="add-modal-timestamp" step="0.1" class="mt-1 block w-full px-3 py-2 bg-white border border-slate-300 rounded-md shadow-sm">
+                </div>
+                <div id="add-modal-duration-fields" class="hidden space-y-2">
+                     <div>
+                        <label for="add-modal-start-time" class="block text-sm font-medium text-slate-600">Start Time (seconds)</label>
+                        <input type="number" id="add-modal-start-time" step="0.1" class="mt-1 block w-full px-3 py-2 bg-white border border-slate-300 rounded-md shadow-sm">
+                     </div>
+                     <div>
+                        <label for="add-modal-end-time" class="block text-sm font-medium text-slate-600">End Time (seconds)</label>
+                        <input type="number" id="add-modal-end-time" step="0.1" class="mt-1 block w-full px-3 py-2 bg-white border border-slate-300 rounded-md shadow-sm">
+                     </div>
+                </div>
+                <div>
+                    <label for="add-modal-notes" class="block text-sm font-medium text-slate-600">Notes</label>
+                    <textarea id="add-modal-notes" rows="3" class="mt-1 block w-full px-3 py-2 bg-white border border-slate-300 rounded-md shadow-sm"></textarea>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 rounded-b-lg flex justify-end items-center">
+                <button id="add-modal-save" class="px-4 py-2 text-sm font-medium text-white bg-sky-600 rounded-md hover:bg-sky-700">Add Event</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Subtype Selection Modal -->
+    <div id="subtype-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center p-4 hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-sm">
+            <div class="p-6 border-b">
+                <h3 class="text-lg font-semibold text-slate-800">Select Detail</h3>
+                <p id="subtype-modal-title" class="text-sm text-slate-500 mt-1"></p>
+            </div>
+            <div id="subtype-options-container" class="p-6 grid grid-cols-1 gap-2 max-h-[60vh] overflow-y-auto">
+                <!-- Options will be injected here -->
+            </div>
+            <div class="p-4 bg-slate-50 rounded-b-lg flex justify-end">
+                <button id="subtype-modal-cancel" class="px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-800">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // STATE
+            let sessionActive = false;
+            let elapsedTime = 0;
+            let timerInterval = null;
+            let events = [];
+            let attentionStartTime = null;
+            let eventToEditId = null;
+            let activeTherapistAction = null;
+            let activeMusicTrack = null;
+            let mediaRecorder;
+            let audioChunks = [];
+            let recordedAudioBlob = null;
+            let currentTimelineContext = 'live'; // 'live' or 'edit'
+
+            // Subtype Logic State
+            let pendingSubtypeEvent = null; // { type, context, timestamp }
+
+            // Video Sync State
+            let videoBlobUrl = null;
+            let videoOffset = 0; // The video time that corresponds to session time 0
+            
+            // DOM ELEMENTS
+            const landingPage = document.getElementById('landing-page');
+            const appWrapper = document.getElementById('app-wrapper');
+            const liveRecorderPage = document.getElementById('live-recorder-page');
+            const editingPage = document.getElementById('editing-page');
+            const goLiveBtn = document.getElementById('go-live-btn');
+            const goEditBtn = document.getElementById('go-edit-btn');
+            const backToHomeBtn = document.getElementById('back-to-home-btn');
+            const headerSubtitle = document.getElementById('header-subtitle');
+
+            // Live Page Elements
+            const patientNameEl = document.getElementById('patientName');
+            const sessionNumberEl = document.getElementById('sessionNumber');
+            const musicTrackEl = document.getElementById('music-track');
+            const timerEl = document.getElementById('timer');
+            const startBtn = document.getElementById('start-session');
+            const endBtn = document.getElementById('end-session');
+            const eventButtonsContainer = document.getElementById('event-buttons-container');
+            const therapistActionsEl = document.getElementById('therapist-actions');
+            const patientResponsesEl = document.getElementById('patient-responses');
+            const attentionToggleBtn = document.getElementById('attention-toggle');
+            const timelineContainer = document.getElementById('timeline-container');
+            const timelinePlaceholder = document.getElementById('timeline-placeholder');
+            const exportStatsBtn = document.getElementById('export-stats-xlsx');
+            const exportTimelineBtn = document.getElementById('export-timeline-csv');
+            const saveSessionBtn = document.getElementById('save-session');
+
+            // Edit Page Elements
+            const loadZipInput = document.getElementById('load-session-zip-input');
+            const loadZipBtn = document.getElementById('load-session-zip-btn');
+            const audioPlayer = document.getElementById('audio-player');
+            const editContent = document.getElementById('edit-content');
+            const editEventButtonsContainer = document.getElementById('edit-event-buttons-container');
+            const editTimelineContainer = document.getElementById('edit-timeline-container');
+            const editTimelinePlaceholder = document.getElementById('edit-timeline-placeholder');
+            const editExportStatsBtn = document.getElementById('edit-export-stats-xlsx');
+            const editExportTimelineBtn = document.getElementById('edit-export-timeline-csv');
+            const editSaveZipBtn = document.getElementById('edit-save-zip');
+            const editSessionInfoDisplay = document.getElementById('edit-session-info-display');
+            const editPatientName = document.getElementById('edit-patient-name');
+            const editSessionNumber = document.getElementById('edit-session-number');
+
+            // Video Elements
+            const videoUploadArea = document.getElementById('video-upload-area');
+            const videoInput = document.getElementById('video-input');
+            const videoPlayerContainer = document.getElementById('video-player-container');
+            const videoPlayer = document.getElementById('video-player');
+            const setVideoStartBtn = document.getElementById('set-video-start-btn');
+            const videoOffsetDisplay = document.getElementById('video-offset-display');
+            const muteVideoToggle = document.getElementById('mute-video-toggle');
+
+            // Modals
+            const modal = document.getElementById('edit-modal');
+            const modalCloseBtn = document.getElementById('modal-close');
+            const modalSaveBtn = document.getElementById('modal-save');
+            const modalDeleteBtn = document.getElementById('modal-delete');
+            const modalEventTypeEl = document.getElementById('modal-event-type');
+            const modalTimestampInput = document.getElementById('modal-timestamp');
+            const modalNotesTextarea = document.getElementById('modal-notes');
+            
+            const addModal = document.getElementById('add-event-modal');
+            const addModalCloseBtn = document.getElementById('add-modal-close');
+            const addModalSaveBtn = document.getElementById('add-modal-save');
+            const addModalEventTypeSelect = document.getElementById('add-modal-event-type');
+            const addModalTimeTypeRadios = document.querySelectorAll('input[name="time-type"]');
+            const addModalPointFields = document.getElementById('add-modal-point-fields');
+            const addModalDurationFields = document.getElementById('add-modal-duration-fields');
+            const addModalTimestampInput = document.getElementById('add-modal-timestamp');
+            const addModalStartTimeInput = document.getElementById('add-modal-start-time');
+            const addModalEndTimeInput = document.getElementById('add-modal-end-time');
+            const addModalNotesTextarea = document.getElementById('add-modal-notes');
+
+            // Subtype Modal
+            const subtypeModal = document.getElementById('subtype-modal');
+            const subtypeModalTitle = document.getElementById('subtype-modal-title');
+            const subtypeOptionsContainer = document.getElementById('subtype-options-container');
+            const subtypeModalCancel = document.getElementById('subtype-modal-cancel');
+            
+            // CONSTANTS
+            const MUSIC_TRACKS = [ "nature", "city", "farm", "sitar", "atlantis", "chopinish", "drummer", "hangdrum", "impressionist", "Fm Synth", "rainforest", "birds", "spring orchestra", "twinkle twinkle little star", "Solstice" ];
+            const LANES_CONFIG = {
+                'Music': { types: MUSIC_TRACKS, color: 'bg-purple-400' },
+                'Therapist': { types: ['Holding', 'Tapping', 'Tickling', 'Stroking', 'Kneading', 'Waiting', 'Talking'], color: 'bg-orange-400' },
+                'Attention': { types: ['Attention'], color: 'bg-green-400' },
+                'Gaze/Eyes': { types: ['Eye Contact', 'Gaze Shift', 'Gaze Orientation', 'Gaze Triangulation', 'Eyes Opening', 'Eye-blinking'], color: 'bg-sky-400' },
+                'Body/Face': { types: ['Postural Adjustment', 'Facial Expression Change', 'Imitation'], color: 'bg-indigo-400' },
+                'Vocal/Response': { types: ['Turn Taking', 'Voluntary Response'], color: 'bg-pink-400' },
+            };
+
+            const SUBTYPE_OPTIONS = {
+                'Facial Expression Change': ['Smiling', 'Crying', 'Relax-Muscles Distention'],
+                'Imitation': ['Holding', 'Tapping', 'Tickling', 'Heading', 'Stroking', 'Vocalization', 'Verbalization'],
+                'Voluntary Response': ['Holding', 'Tapping', 'Tickling', 'Heading', 'Stroking', 'Vocalization', 'Verbalization', 'Nodding']
+            };
+            
+            // --- HELPER TO GET CURRENT SESSION TIME ---
+            // Returns the current session time regardless of whether we are in live mode, audio edit, or video edit
+            const getCurrentSessionTime = (context) => {
+                if (context === 'live') {
+                    return elapsedTime;
+                }
+                // Editing mode
+                if (videoBlobUrl) {
+                    // Video is the master clock
+                    // Session Time = Video Time - Offset
+                    return Math.max(0, videoPlayer.currentTime - videoOffset);
+                } else {
+                    // Audio is the master clock
+                    return audioPlayer.currentTime;
+                }
+            };
+
+            // --- NAVIGATION ---
+            const showPage = (page) => {
+                landingPage.classList.add('hidden');
+                appWrapper.classList.add('hidden');
+                liveRecorderPage.classList.add('hidden');
+                editingPage.classList.add('hidden');
+
+                if (page === 'landing') {
+                    landingPage.classList.remove('hidden');
+                    headerSubtitle.textContent = 'Log session events with a simple, interactive timeline.';
+                } else {
+                    appWrapper.classList.remove('hidden');
+                    if (page === 'live') {
+                        liveRecorderPage.classList.remove('hidden');
+                        headerSubtitle.textContent = 'Live Recording';
+                    } else if (page === 'edit') {
+                        editingPage.classList.remove('hidden');
+                        headerSubtitle.textContent = 'Session Editor';
+                    }
+                }
+            };
+            
+            const resetState = () => {
+                endSession(); // End any running live session
+                sessionActive = false;
+                elapsedTime = 0;
+                timerInterval = null;
+                events = [];
+                attentionStartTime = null;
+                eventToEditId = null;
+                activeTherapistAction = null;
+                activeMusicTrack = null;
+                audioChunks = [];
+                recordedAudioBlob = null;
+                if(mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+                
+                patientNameEl.value = '';
+                sessionNumberEl.value = '1';
+                musicTrackEl.value = '';
+                timerEl.textContent = '00:00:00';
+                startBtn.disabled = false;
+                endBtn.disabled = true;
+                eventButtonsContainer.classList.add('opacity-50', 'pointer-events-none');
+
+                audioPlayer.src = '';
+                audioPlayer.classList.add('hidden'); // Also hides visually in edit mode by default (visible only if no video)
+                loadZipBtn.classList.remove('hidden');
+                // editPageInfo.textContent = '';
+                editSessionInfoDisplay.classList.add('hidden');
+                editContent.classList.add('hidden');
+                editTimelineContainer.innerHTML = `<div class="flex items-center justify-center h-full"><p id="edit-timeline-placeholder" class="text-slate-500">Timeline will appear here once a session is loaded.</p></div>`;
+                timelineContainer.innerHTML = `<div class="flex items-center justify-center h-full"><p id="timeline-placeholder" class="text-slate-500">Press Start Session to begin logging and recording audio.</p></div>`;
+
+                // Reset Video
+                if (videoBlobUrl) URL.revokeObjectURL(videoBlobUrl);
+                videoBlobUrl = null;
+                videoOffset = 0;
+                videoPlayer.src = '';
+                videoPlayerContainer.classList.add('hidden');
+                videoUploadArea.classList.remove('hidden');
+                videoOffsetDisplay.textContent = '0.00s';
+                muteVideoToggle.checked = false;
+            };
+
+            // --- UTILITY FUNCTIONS ---
+            const formatTime = (totalSeconds) => {
+                if (isNaN(totalSeconds) || totalSeconds === null) return '00:00:00';
+                const hours = Math.floor(totalSeconds / 3600).toString().padStart(2, '0');
+                const minutes = Math.floor((totalSeconds % 3600) / 60).toString().padStart(2, '0');
+                const seconds = Math.floor(totalSeconds % 60).toString().padStart(2, '0');
+                return `${hours}:${minutes}:${seconds}`;
+            };
+            const updateTimerDisplay = () => timerEl.textContent = formatTime(elapsedTime);
+            
+            // --- LIVE SESSION & RECORDING ---
+            const startAudioRecording = async () => {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream);
+                    mediaRecorder.ondataavailable = event => audioChunks.push(event.data);
+                    mediaRecorder.onstop = () => {
+                        recordedAudioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                        audioChunks = [];
+                    };
+                    mediaRecorder.start();
+                } catch (err) {
+                    alert("Microphone access was denied. Audio recording will not be available.");
+                    console.error("Error accessing microphone:", err);
+                }
+            };
+
+            const startSession = () => {
+                if (sessionActive) return;
+                sessionActive = true;
+                startAudioRecording();
+                if (timerInterval) clearInterval(timerInterval);
+                timerInterval = setInterval(() => {
+                    elapsedTime++;
+                    updateTimerDisplay();
+                    renderTimeline('live');
+                }, 1000);
+
+                startBtn.disabled = true;
+                endBtn.disabled = false;
+                eventButtonsContainer.classList.remove('opacity-50', 'pointer-events-none');
+                document.getElementById('timeline-placeholder')?.classList.add('hidden');
+                timelineContainer.classList.remove('editable');
+            };
+
+            const endSession = () => {
+                if (!sessionActive) return;
+                sessionActive = false;
+                if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+                if (timerInterval) clearInterval(timerInterval);
+                timerInterval = null;
+
+                if (attentionStartTime !== null) logEvent('Attention', { startTime: attentionStartTime, endTime: elapsedTime }, 'live');
+                attentionStartTime = null;
+                if (activeTherapistAction) activeTherapistAction.endTime = elapsedTime;
+                activeTherapistAction = null;
+                if (activeMusicTrack) activeMusicTrack.endTime = elapsedTime;
+                activeMusicTrack = null;
+                
+                document.querySelectorAll('.therapist-action-btn.active').forEach(b => b.classList.remove('active'));
+                attentionToggleBtn.textContent = 'Attention Time ON';
+                attentionToggleBtn.classList.remove('bg-green-200');
+
+                startBtn.disabled = false;
+                endBtn.disabled = true;
+                eventButtonsContainer.classList.add('opacity-50', 'pointer-events-none');
+                timelineContainer.classList.add('editable');
+                renderTimeline('live');
+            };
+
+            // --- EVENT HANDLING ---
+            const logEvent = (type, options = {}, context) => {
+                const isLive = context === 'live';
+                const currentTime = getCurrentSessionTime(context);
+                if (isLive && !sessionActive && !options.isDuration) return;
+
+                const newEvent = {
+                    id: Date.now() + Math.random(),
+                    type,
+                    timestamp: options.startTime !== undefined ? undefined : (options.timestamp || currentTime),
+                    notes: '',
+                    ...options,
+                };
+                events.push(newEvent);
+                events.sort((a, b) => (a.startTime ?? a.timestamp) - (b.startTime ?? b.timestamp));
+                renderTimeline(context);
+                return newEvent;
+            };
+
+            const handlePatientResponseClick = (event, context) => {
+                const button = event.currentTarget;
+                const eventType = button.dataset.event;
+                const isLive = context === 'live';
+                
+                // If it has subtypes, we need to show the modal
+                if (SUBTYPE_OPTIONS[eventType]) {
+                    // Capture timestamp immediately when button is clicked
+                    const timestamp = getCurrentSessionTime(context);
+                    
+                    pendingSubtypeEvent = { type: eventType, context, timestamp };
+                    
+                    // Show modal
+                    subtypeModalTitle.textContent = `Select detail for ${eventType}`;
+                    subtypeOptionsContainer.innerHTML = '';
+                    SUBTYPE_OPTIONS[eventType].forEach(option => {
+                        const btn = document.createElement('button');
+                        btn.className = "w-full text-left px-4 py-3 bg-white border border-slate-200 rounded-lg hover:bg-sky-50 transition-colors text-slate-700 font-medium";
+                        btn.textContent = option;
+                        btn.onclick = () => {
+                            logEvent(pendingSubtypeEvent.type, { 
+                                timestamp: pendingSubtypeEvent.timestamp,
+                                subtype: option 
+                            }, pendingSubtypeEvent.context);
+                            closeSubtypeModal();
+                        };
+                        subtypeOptionsContainer.appendChild(btn);
+                    });
+                    subtypeModal.classList.remove('hidden');
+                } else {
+                    // Normal logging
+                    logEvent(eventType, {}, context);
+                }
+            };
+
+            const closeSubtypeModal = () => {
+                subtypeModal.classList.add('hidden');
+                pendingSubtypeEvent = null;
+            };
+
+            const handleTherapistAction = (event, context) => {
+                const button = event.currentTarget;
+                const eventType = button.dataset.event;
+                const currentTime = getCurrentSessionTime(context);
+                const containerId = context === 'live' ? 'therapist-actions' : 'edit-therapist-actions';
+
+                if (activeTherapistAction) {
+                    activeTherapistAction.endTime = currentTime;
+                    document.querySelector(`#${containerId} .therapist-action-btn[data-event="${activeTherapistAction.type}"]`)?.classList.remove('active');
+                }
+
+                if (activeTherapistAction?.type !== eventType) {
+                    activeTherapistAction = logEvent(eventType, { startTime: currentTime, isDuration: true }, context);
+                    button.classList.add('active');
+                } else {
+                    activeTherapistAction = null;
+                }
+                renderTimeline(context);
+            };
+
+            const handleAttentionToggle = (context) => {
+                const currentTime = getCurrentSessionTime(context);
+                const btn = context === 'live' ? attentionToggleBtn : document.getElementById('edit-attention-toggle');
+                if (attentionStartTime === null) {
+                    attentionStartTime = currentTime;
+                    btn.textContent = 'Attention Time OFF';
+                    btn.classList.add('bg-green-200');
+                } else {
+                    logEvent('Attention', { startTime: attentionStartTime, endTime: currentTime }, context);
+                    attentionStartTime = null;
+                    btn.textContent = 'Attention Time ON';
+                    btn.classList.remove('bg-green-200');
+                }
+            };
+            
+            const handleMusicChange = (event, context) => {
+                 const currentTime = getCurrentSessionTime(context);
+                const trackName = event.currentTarget.value;
+                if (activeMusicTrack) activeMusicTrack.endTime = currentTime;
+                activeMusicTrack = trackName ? logEvent(trackName, { startTime: currentTime, isDuration: true }, context) : null;
+                renderTimeline(context);
+            };
+
+            // --- RENDER ---
+            const renderTimeline = (context) => {
+                const isLive = context === 'live';
+                const container = isLive ? timelineContainer : editTimelineContainer;
+                const currentTime = getCurrentSessionTime(context);
+                
+                container.innerHTML = '';
+                
+                let totalDuration;
+                if (isLive) {
+                    const maxEventTime = Math.max(0, ...events.map(e => e.endTime ?? e.timestamp ?? e.startTime ?? 0));
+                    totalDuration = Math.max(elapsedTime, maxEventTime, 60);
+                } else {
+                    // For editing, the audio file is the source of truth for duration unless video is longer?
+                    // Let's stick to audio duration as session duration reference, or max of events
+                    const audioDur = (isFinite(audioPlayer.duration) && audioPlayer.duration > 0) ? audioPlayer.duration : 0;
+                    const maxEventTime = Math.max(0, ...events.map(e => e.endTime ?? e.timestamp ?? e.startTime ?? 0));
+                    totalDuration = Math.max(audioDur, maxEventTime);
+                }
+
+                if (totalDuration === 0) {
+                    container.innerHTML = isLive 
+                        ? `<div class="flex items-center justify-center h-full"><p id="timeline-placeholder" class="text-slate-500">Press Start Session to begin logging and recording audio.</p></div>` 
+                        : `<div class="flex items-center justify-center h-full"><p id="edit-timeline-placeholder" class="text-slate-500">Timeline will appear here once a session is loaded.</p></div>`;
+                    return;
+                }
+
+                const ruler = document.createElement('div');
+                ruler.className = 'flex h-6 sticky top-0 bg-white z-20 border-b border-slate-200';
+                ruler.innerHTML = `<div class="w-40 flex-shrink-0 border-r border-slate-200 font-semibold text-sm text-slate-500 text-right pr-2">TIME</div>
+                                   <div class="relative flex-grow"></div>`;
+                const rulerLine = ruler.querySelector('.relative');
+                let rulerTicksHTML = '';
+
+                // Minor 1-second ticks
+                for (let i = 0; i <= Math.floor(totalDuration); i++) {
+                    rulerTicksHTML += `<div class="absolute top-4 h-2 w-px bg-slate-100" style="left: ${(i / totalDuration) * 100}%"></div>`;
+                }
+
+                // Major interval ticks with labels
+                const majorInterval = totalDuration > 300 ? 60 : (totalDuration > 60 ? 30 : 10);
+                for (let i = 0; i <= totalDuration; i += majorInterval) {
+                     rulerTicksHTML += `<div class="absolute top-0 h-full text-xs text-slate-400" style="left: ${(i / totalDuration) * 100}%">
+                                          <span class="-translate-x-1/2 absolute">${formatTime(i).substring(3)}</span>
+                                          <div class="h-full w-px bg-slate-200 mt-4"></div>
+                                        </div>`;
+                }
+                rulerLine.innerHTML = rulerTicksHTML;
+                container.appendChild(ruler);
+
+                // Add current time indicator for edit mode
+                if (!isLive) {
+                    const timeIndicator = document.createElement('div');
+                    timeIndicator.className = 'absolute top-0 bottom-0 w-0.5 bg-red-500 z-10 pointer-events-none';
+                    timeIndicator.style.left = `${(currentTime / totalDuration) * 100}%`;
+                    rulerLine.appendChild(timeIndicator);
+                }
+                
+                // Allow clicking ruler to seek
+                if(!isLive) {
+                    rulerLine.classList.add('cursor-pointer');
+                    rulerLine.addEventListener('click', (e) => {
+                        const rect = rulerLine.getBoundingClientRect();
+                        const clickX = e.clientX - rect.left;
+                        const newTime = (clickX / rect.width) * totalDuration;
+                        seekTo(newTime);
+                    });
+                }
+
+                Object.entries(LANES_CONFIG).forEach(([laneTitle, config]) => {
+                    const laneEl = document.createElement('div');
+                    laneEl.className = 'flex items-center min-h-[50px] border-b border-slate-100';
+                    laneEl.innerHTML = `<div class="w-40 flex-shrink-0 text-sm font-medium text-slate-600 pr-2 text-right border-r border-slate-200">${laneTitle}</div>
+                                        <div class="relative flex-grow h-full lane-content"></div>`;
+                    const laneContent = laneEl.querySelector('.lane-content');
+                    laneContent.addEventListener('click', (e) => {
+                        if (e.target !== laneContent) return;
+                        const rect = laneContent.getBoundingClientRect();
+                        const clickX = e.clientX - rect.left;
+                        const clickedTime = (clickX / rect.width) * totalDuration;
+                        openAddModal(clickedTime, config.types, context);
+                    });
+                    
+                    events.filter(e => config.types.includes(e.type)).forEach(event => {
+                        let eventEl;
+                        const displayTitle = event.subtype ? `${event.type}: ${event.subtype}` : event.type;
+                        if(event.startTime !== undefined) {
+                            eventEl = document.createElement('div');
+                            const isOngoing = event.endTime === undefined;
+                            const endTime = isOngoing ? currentTime : event.endTime;
+                            eventEl.className = `timeline-bar ${config.color}`;
+                            const left = (event.startTime / totalDuration) * 100;
+                            const width = ((endTime - event.startTime) / totalDuration) * 100;
+                            eventEl.style.left = `${left}%`;
+                            eventEl.style.width = `${Math.max(0.1, width)}%`;
+                            eventEl.title = `${displayTitle}: ${formatTime(event.startTime)} - ${isOngoing ? 'Now' : formatTime(endTime)}`;
+                        } else {
+                            eventEl = document.createElement('div');
+                            eventEl.className = `timeline-marker w-3 h-3 rounded-full ${config.color}`;
+                            eventEl.style.left = `${(event.timestamp / totalDuration) * 100}%`;
+                            eventEl.title = `${displayTitle} at ${formatTime(event.timestamp)}`;
+                        }
+                        eventEl.addEventListener('click', (e) => {
+                            e.stopPropagation(); // Prevent lane click
+                            openModal(event.id, context);
+                        });
+                        laneContent.appendChild(eventEl);
+                    });
+                    container.appendChild(laneEl);
+                });
+            };
+            
+            // --- SEEK LOGIC ---
+            const seekTo = (sessionTime) => {
+                if (videoBlobUrl) {
+                    // If video is loaded, seek video. Audio syncs via timeupdate or manual set
+                    videoPlayer.currentTime = sessionTime + videoOffset;
+                } else {
+                    audioPlayer.currentTime = sessionTime;
+                }
+                // renderTimeline called by timeupdate event
+            };
+
+            // --- MODALS ---
+            const openModal = (id, context) => {
+                currentTimelineContext = context;
+                eventToEditId = id;
+                const event = events.find(e => e.id === id);
+                if (event) {
+                    modalEventTypeEl.textContent = event.subtype ? `${event.type} (${event.subtype})` : event.type;
+                    modalTimestampInput.value = (event.timestamp ?? event.startTime).toString();
+                    modalNotesTextarea.value = event.notes || '';
+                    modal.classList.remove('hidden');
+                }
+            };
+            const closeModal = () => modal.classList.add('hidden');
+            const saveEvent = () => {
+                const eventIndex = events.findIndex(e => e.id === eventToEditId);
+                if (eventIndex > -1) {
+                    const currentEvent = events[eventIndex];
+                    const newTimestamp = parseFloat(modalTimestampInput.value);
+                    if (currentEvent.startTime !== undefined) {
+                        const duration = (currentEvent.endTime ?? getCurrentSessionTime(currentTimelineContext)) - currentEvent.startTime;
+                        currentEvent.startTime = newTimestamp;
+                        currentEvent.endTime = newTimestamp + duration;
+                    } else {
+                         currentEvent.timestamp = newTimestamp;
+                    }
+                    currentEvent.notes = modalNotesTextarea.value;
+                    events.sort((a, b) => (a.startTime ?? a.timestamp) - (b.startTime ?? b.timestamp));
+                    renderTimeline(currentTimelineContext);
+                }
+                closeModal();
+            };
+            const deleteEvent = () => {
+                events = events.filter(e => e.id !== eventToEditId);
+                renderTimeline(currentTimelineContext);
+                closeModal();
+            };
+            
+            const openAddModal = (timestamp, availableTypes, context) => {
+                currentTimelineContext = context;
+                addModalEventTypeSelect.innerHTML = availableTypes.map(t => `<option value="${t}">${t}</option>`).join('');
+                addModalTimestampInput.value = timestamp.toFixed(2);
+                addModalStartTimeInput.value = timestamp.toFixed(2);
+                addModalEndTimeInput.value = (timestamp + 10).toFixed(2);
+                addModalNotesTextarea.value = '';
+                addModal.classList.remove('hidden');
+            };
+            const closeAddModal = () => addModal.classList.add('hidden');
+            const saveNewEvent = () => {
+                const type = addModalEventTypeSelect.value;
+                const notes = addModalNotesTextarea.value;
+                const isDuration = document.querySelector('input[name="time-type"]:checked').value === 'duration';
+                
+                const newEvent = { id: Date.now() + Math.random(), type, notes };
+                if (isDuration) {
+                    newEvent.startTime = parseFloat(addModalStartTimeInput.value);
+                    newEvent.endTime = parseFloat(addModalEndTimeInput.value);
+                } else {
+                    newEvent.timestamp = parseFloat(addModalTimestampInput.value);
+                }
+                
+                events.push(newEvent);
+                events.sort((a, b) => (a.startTime ?? a.timestamp) - (b.startTime ?? b.timestamp));
+                renderTimeline(currentTimelineContext);
+                closeAddModal();
+            };
+
+            // --- EXPORT & IMPORT ---
+            const downloadFile = (content, filename, contentType) => {
+                const a = document.createElement("a");
+                const file = new Blob([content], { type: contentType });
+                a.href = URL.createObjectURL(file);
+                a.download = filename;
+                a.click();
+                URL.revokeObjectURL(a.href);
+            };
+            
+            const exportStatsXlsx = (context) => {
+                if (events.length === 0) return alert('No events to export.');
+
+                // 1. GATHER AND PROCESS DATA
+                const patientName = patientNameEl.value;
+                const sessionNumber = sessionNumberEl.value;
+                const sessionDate = new Date().toLocaleString();
+                const totalDuration = isFinite(audioPlayer.duration) && audioPlayer.duration > 0 ? audioPlayer.duration : elapsedTime;
+
+                // Calculate total attention time
+                let totalAttentionTime = events
+                    .filter(e => e.type === 'Attention' && e.startTime !== undefined && e.endTime !== undefined)
+                    .reduce((total, event) => total + (event.endTime - event.startTime), 0);
+                if (context === 'live' && sessionActive && attentionStartTime !== null) {
+                    totalAttentionTime += (elapsedTime - attentionStartTime);
+                }
+
+                const therapistTypes = LANES_CONFIG['Therapist'].types;
+                const patientResponseTypes = Object.entries(LANES_CONFIG)
+                    .filter(([key]) => !['Therapist', 'Music', 'Attention'].includes(key))
+                    .flatMap(([, config]) => config.types);
+
+                const therapistEvents = events.filter(e => therapistTypes.includes(e.type));
+                const patientEvents = events.filter(e => patientResponseTypes.includes(e.type));
+
+                const totalTherapistEvents = therapistEvents.length;
+
+                // Therapist Breakdown
+                const therapistBreakdown = {};
+                therapistTypes.forEach(type => { therapistBreakdown[type] = { count: 0, duration: 0 }; });
+                therapistEvents.forEach(e => {
+                    const currentTime = getCurrentSessionTime(context);
+                    const endTime = e.endTime ?? currentTime;
+                    const duration = endTime - e.startTime;
+                    if(therapistBreakdown[e.type]) {
+                       therapistBreakdown[e.type].count++;
+                       therapistBreakdown[e.type].duration += duration;
+                    }
+                });
+
+                // Patient Breakdown (Includes subtypes)
+                const patientBreakdown = {};
+                // Initialize base types
+                patientResponseTypes.forEach(type => { patientBreakdown[type] = { count: 0 }; });
+                
+                patientEvents.forEach(e => {
+                    // Use a key that includes the subtype if present
+                    const key = e.subtype ? `${e.type}: ${e.subtype}` : e.type;
+                    if (!patientBreakdown[key]) {
+                        patientBreakdown[key] = { count: 0 };
+                    }
+                    patientBreakdown[key].count++;
+                });
+
+                // Trigger Analysis
+                const sortedEvents = [...events].sort((a, b) => (a.startTime ?? a.timestamp) - (b.startTime ?? b.timestamp));
+                const triggerAnalysis = [];
+                // Focus on point-in-time patient events for trigger analysis
+                events.filter(e => patientResponseTypes.includes(e.type)).forEach(pEvent => {
+                    const pEventTime = pEvent.timestamp ?? pEvent.startTime;
+                    let lastTherapistEvent = null;
+                    
+                    // Find the last therapist event that happened *before* this patient event
+                    sortedEvents.forEach(sEvent => {
+                        const sEventTime = sEvent.startTime ?? sEvent.timestamp;
+                        if (sEventTime < pEventTime && therapistTypes.includes(sEvent.type)) {
+                            lastTherapistEvent = sEvent;
+                        }
+                    });
+
+                    if (lastTherapistEvent) {
+                        const lastTherapistEventTime = lastTherapistEvent.startTime ?? lastTherapistEvent.timestamp;
+                        triggerAnalysis.push({
+                            patientResponse: pEvent.subtype ? `${pEvent.type}: ${pEvent.subtype}` : pEvent.type,
+                            patientTime: pEventTime,
+                            therapistTrigger: lastTherapistEvent.type,
+                            delay: pEventTime - lastTherapistEventTime
+                        });
+                    }
+                });
+                
+                // Attention Event Analysis
+                const attentionEvents = events.filter(e => e.type === 'Attention' && e.startTime !== undefined && e.endTime !== undefined);
+                const therapistEventsForAttention = events.filter(e => therapistTypes.includes(e.type) && e.startTime !== undefined);
+                const attentionAnalysis = attentionEvents.map(attnEvent => {
+                    const concurrentActions = therapistEventsForAttention.filter(therapistEvent => {
+                        const currentTime = getCurrentSessionTime(context);
+                        const therapistEndTime = therapistEvent.endTime ?? currentTime;
+                        return therapistEvent.startTime < attnEvent.endTime && therapistEndTime > attnEvent.startTime;
+                    });
+                    const concurrentActionNames = [...new Set(concurrentActions.map(a => a.type))].join(', ');
+                    return {
+                        startTime: attnEvent.startTime,
+                        endTime: attnEvent.endTime,
+                        duration: attnEvent.endTime - attnEvent.startTime,
+                        concurrentActions: concurrentActionNames || 'None'
+                    };
+                });
+
+
+                // 2. BUILD EXCEL SHEET (Array of Arrays)
+                const dataForSheet = [];
+
+                // Header
+                dataForSheet.push(['Patient Name:', patientName]);
+                dataForSheet.push(['Session Number:', sessionNumber]);
+                dataForSheet.push(['Date & Time:', sessionDate]);
+                dataForSheet.push([]); // Spacer
+
+                // Summary
+                dataForSheet.push(['A. Session Duration', formatTime(totalDuration)]);
+                dataForSheet.push(['B. Total Attention Time', formatTime(totalAttentionTime)]);
+                dataForSheet.push(['C. Total Therapist Actions (Count)', totalTherapistEvents]);
+                dataForSheet.push([]); // Spacer
+
+                // Therapist Breakdown (D)
+                dataForSheet.push(['D. Therapist Actions Breakdown']);
+                dataForSheet.push(['Action', 'Count', 'Total Duration (s)']);
+                Object.entries(therapistBreakdown).forEach(([type, data]) => {
+                    if (data.count > 0) {
+                        dataForSheet.push([type, data.count, data.duration.toFixed(2)]);
+                    }
+                });
+                dataForSheet.push([]); // Spacer
+
+                // Patient Breakdown (E)
+                dataForSheet.push(['E. Patient Responses Breakdown']);
+                dataForSheet.push(['Response', 'Count']);
+                Object.entries(patientBreakdown).forEach(([type, data]) => {
+                    if (data.count > 0) {
+                        dataForSheet.push([type, data.count]);
+                    }
+                });
+                dataForSheet.push([]); // Spacer
+
+                // Trigger Analysis (F)
+                dataForSheet.push(['F. Trigger Analysis (Patient Response -> Preceding Therapist Action)']);
+                dataForSheet.push(['Patient Response', 'Response Time', 'Preceding Therapist Action', 'Delay (s)']);
+                triggerAnalysis.forEach(item => {
+                    dataForSheet.push([
+                        item.patientResponse,
+                        formatTime(item.patientTime),
+                        item.therapistTrigger,
+                        item.delay.toFixed(2)
+                    ]);
+                });
+                dataForSheet.push([]); // Spacer
+                
+                // Attention Analysis (G)
+                dataForSheet.push(['G. Attention Event Analysis']);
+                dataForSheet.push(['Start Time', 'End Time', 'Duration (s)', 'Concurrent Therapist Actions']);
+                attentionAnalysis.forEach(item => {
+                    dataForSheet.push([
+                        formatTime(item.startTime),
+                        formatTime(item.endTime),
+                        item.duration.toFixed(2),
+                        item.concurrentActions
+                    ]);
+                });
+
+                // 3. GENERATE AND DOWNLOAD XLSX
+                const ws = XLSX.utils.aoa_to_sheet(dataForSheet);
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "Session Stats");
+
+                const filename = `session_stats_${sessionNumberEl.value}_${(patientNameEl.value || 'data').replace(/\s/g, '_')}.xlsx`;
+                XLSX.writeFile(wb, filename);
+            };
+
+            const exportTimelineCsv = (context) => {
+                if (events.length === 0) return alert('No events to export.');
+                let csv = "ID,Type,Subtype,Timestamp (s),StartTime (s),EndTime (s),Duration (s),Notes\n";
+                 const currentTime = getCurrentSessionTime(context);
+                events.forEach(e => {
+                    const isDuration = e.startTime !== undefined;
+                    const endTime = e.endTime ?? (isDuration ? currentTime : '');
+                    const duration = isDuration ? (endTime - e.startTime).toFixed(2) : '';
+                    const row = [e.id, e.type, e.subtype || '', e.timestamp ?? '', e.startTime ?? '', endTime, duration, `"${e.notes || ''}"`].join(',');
+                    csv += row + "\r\n";
+                });
+                downloadFile(csv, `session_timeline_${sessionNumberEl.value}.csv`, 'text/csv;charset=utf-8;');
+            };
+
+            const exportSessionZip = () => {
+                if (!recordedAudioBlob) {
+                    return alert('No audio has been recorded. Please run a session first.');
+                }
+                const sessionData = {
+                    patientName: patientNameEl.value,
+                    sessionNumber: sessionNumberEl.value,
+                    events: events,
+                };
+                const zip = new JSZip();
+                zip.file("session.json", JSON.stringify(sessionData, null, 2));
+                zip.file("session_audio.wav", recordedAudioBlob);
+
+                const filename = `session_${sessionNumberEl.value}_${(patientNameEl.value || 'data').replace(/\s/g, '_')}.zip`;
+                zip.generateAsync({ type: "blob" }).then(content => {
+                    downloadFile(content, filename, 'application/zip');
+                });
+            };
+
+            const handleLoadZipFile = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                JSZip.loadAsync(file).then(zip => {
+                    const jsonFile = zip.file("session.json");
+                    const audioFile = zip.file("session_audio.wav");
+
+                    if (!jsonFile) throw new Error("session.json not found in zip file.");
+                    if (!audioFile) throw new Error("session_audio.wav not found in zip file.");
+
+                    return Promise.all([jsonFile.async("string"), audioFile.async("blob")]);
+                })
+                .then(([jsonData, audioBlob]) => {
+                    const data = JSON.parse(jsonData);
+                    if (!data.events) throw new Error("Invalid session file");
+                    
+                    resetState();
+                    showPage('edit');
+                    
+                    // Store the loaded blob for re-exporting
+                    recordedAudioBlob = audioBlob;
+
+                    // Set values on hidden inputs for export logic to still work
+                    patientNameEl.value = data.patientName || '';
+                    sessionNumberEl.value = data.sessionNumber || 1;
+                    events = data.events || [];
+
+                    // Update the new display elements
+                    editPatientName.textContent = data.patientName || 'N/A';
+                    editSessionNumber.textContent = data.sessionNumber || 'N/A';
+                    editSessionInfoDisplay.classList.remove('hidden');
+                    
+                    const audioUrl = URL.createObjectURL(audioBlob);
+                    audioPlayer.src = audioUrl;
+                    audioPlayer.classList.remove('hidden');
+                    loadZipBtn.classList.add('hidden');
+                    editContent.classList.remove('hidden');
+                    
+                    audioPlayer.onloadedmetadata = () => {
+                         renderTimeline('edit');
+                    };
+
+                }).catch(error => {
+                    alert(`Error loading file: ${error.message}`);
+                    console.error(error);
+                });
+                loadZipInput.value = '';
+            };
+
+            // Video Load Logic
+            videoUploadArea.addEventListener('click', () => videoInput.click());
+            videoInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if(file) {
+                    videoBlobUrl = URL.createObjectURL(file);
+                    videoPlayer.src = videoBlobUrl;
+                    videoUploadArea.classList.add('hidden');
+                    videoPlayerContainer.classList.remove('hidden');
+                    // Hide audio player visually (it's controlled by sync)
+                    audioPlayer.classList.add('hidden');
+                }
+            });
+
+            // Video Sync Logic
+            setVideoStartBtn.addEventListener('click', () => {
+                videoOffset = videoPlayer.currentTime;
+                videoOffsetDisplay.textContent = videoOffset.toFixed(2) + 's';
+                renderTimeline('edit');
+            });
+
+            // Sync players
+            videoPlayer.addEventListener('timeupdate', () => {
+                const sessionTime = Math.max(0, videoPlayer.currentTime - videoOffset);
+                
+                // Auto-pause if we exceed audio duration (Session End)
+                if (isFinite(audioPlayer.duration) && audioPlayer.duration > 0) {
+                    if (sessionTime >= audioPlayer.duration && !videoPlayer.paused) {
+                        videoPlayer.pause();
+                    }
+                }
+                
+                // Sync Audio
+                if (!muteVideoToggle.checked && Math.abs(audioPlayer.currentTime - sessionTime) > 0.3) {
+                     // If video audio is not muted (user listening to video), we mute the audioPlayer to avoid echo/noise
+                     // but we might want to sync it just in case?
+                     // Actually, if "Mute Video (Use Rec Audio)" is unchecked, it means "Play Video Sound".
+                     // We should mute audioPlayer.
+                }
+
+                if (muteVideoToggle.checked) {
+                    // User wants to hear session_audio.wav.
+                    audioPlayer.muted = false;
+                    // Sync it if it drifted
+                     if (Math.abs(audioPlayer.currentTime - sessionTime) > 0.2) {
+                        audioPlayer.currentTime = sessionTime;
+                    }
+                    if (audioPlayer.paused && !videoPlayer.paused) audioPlayer.play();
+                    if (!audioPlayer.paused && videoPlayer.paused) audioPlayer.pause();
+                } else {
+                    // User listens to Video sound. Mute audioPlayer.
+                    audioPlayer.muted = true;
+                }
+
+                renderTimeline('edit');
+            });
+
+            videoPlayer.addEventListener('play', () => {
+                if(muteVideoToggle.checked) audioPlayer.play();
+            });
+            videoPlayer.addEventListener('pause', () => {
+                audioPlayer.pause();
+            });
+            
+            saveEditedZip = () => {
+                if (!recordedAudioBlob) {
+                    return alert('Audio data is missing. Cannot export full ZIP.');
+                }
+                 const sessionData = {
+                    patientName: patientNameEl.value,
+                    sessionNumber: sessionNumberEl.value,
+                    events: events,
+                };
+                const zip = new JSZip();
+                zip.file("session.json", JSON.stringify(sessionData, null, 2));
+                zip.file("session_audio.wav", recordedAudioBlob);
+
+                const filename = `session_${sessionNumberEl.value}_${(patientNameEl.value || 'data').replace(/\s/g, '_')}_edited.zip`;
+                zip.generateAsync({ type: "blob" }).then(content => {
+                    downloadFile(content, filename, 'application/zip');
+                });
+            };
+
+            // --- INITIALIZATION ---
+            const initialize = () => {
+                // Navigation
+                goLiveBtn.addEventListener('click', () => { resetState(); showPage('live'); });
+                goEditBtn.addEventListener('click', () => { resetState(); showPage('edit'); });
+                backToHomeBtn.addEventListener('click', () => { resetState(); showPage('landing'); });
+                
+                // Live Page Listeners
+                startBtn.addEventListener('click', startSession);
+                endBtn.addEventListener('click', endSession);
+                exportStatsBtn.addEventListener('click', () => exportStatsXlsx('live'));
+                exportTimelineBtn.addEventListener('click', () => exportTimelineCsv('live'));
+                saveSessionBtn.addEventListener('click', exportSessionZip);
+                musicTrackEl.addEventListener('change', (e) => handleMusicChange(e, 'live'));
+                attentionToggleBtn.addEventListener('click', () => handleAttentionToggle('live'));
+                therapistActionsEl.querySelectorAll('button').forEach(btn => btn.addEventListener('click', (e) => handleTherapistAction(e, 'live')));
+                patientResponsesEl.querySelectorAll('button').forEach(btn => btn.addEventListener('click', (e) => handlePatientResponseClick(e, 'live')));
+
+                // Edit Page Listeners
+                loadZipBtn.addEventListener('click', () => loadZipInput.click());
+                loadZipInput.addEventListener('change', handleLoadZipFile);
+                audioPlayer.addEventListener('timeupdate', () => {
+                    // Only drive timeline if Video is NOT active
+                    if(!videoBlobUrl) renderTimeline('edit');
+                });
+                editExportStatsBtn.addEventListener('click', () => exportStatsXlsx('edit'));
+                editExportTimelineBtn.addEventListener('click', () => exportTimelineCsv('edit'));
+                editSaveZipBtn.addEventListener('click', saveEditedZip);
+                
+                // Attach listeners to static buttons on edit page
+                document.getElementById('edit-attention-toggle').addEventListener('click', () => handleAttentionToggle('edit'));
+                editEventButtonsContainer.querySelectorAll('#edit-therapist-actions button').forEach(btn => btn.addEventListener('click', (e) => handleTherapistAction(e, 'edit')));
+                editEventButtonsContainer.querySelectorAll('#edit-patient-responses button').forEach(btn => btn.addEventListener('click', (e) => handlePatientResponseClick(e, 'edit')));
+
+                // Modal Listeners
+                modalCloseBtn.addEventListener('click', closeModal);
+                modalSaveBtn.addEventListener('click', saveEvent);
+                modalDeleteBtn.addEventListener('click', deleteEvent);
+                modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+                
+                addModalCloseBtn.addEventListener('click', closeAddModal);
+                addModalSaveBtn.addEventListener('click', saveNewEvent);
+                addModal.addEventListener('click', (e) => { if (e.target === addModal) closeAddModal(); });
+                addModalTimeTypeRadios.forEach(radio => radio.addEventListener('change', (e) => {
+                    const isPoint = e.target.value === 'point';
+                    addModalPointFields.classList.toggle('hidden', !isPoint);
+                    addModalDurationFields.classList.toggle('hidden', isPoint);
+                }));
+
+                // Subtype Modal Listeners
+                subtypeModalCancel.addEventListener('click', closeSubtypeModal);
+                subtypeModal.addEventListener('click', (e) => { if (e.target === subtypeModal) closeSubtypeModal(); });
+
+                // Start on landing page
+                showPage('landing');
+            };
+
+            initialize();
+        });
+    </script>
+<script type="module" src="/index.tsx"></script>
+</body>
+</html>

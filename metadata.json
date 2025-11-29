@@ -1,0 +1,7 @@
+{
+  "name": "VIDEO Rehabilitation Session Logger",
+  "description": "A tool for therapists to log structured events during a patient's rehabilitation session, track timing, record audio, and export the data for analysis.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
